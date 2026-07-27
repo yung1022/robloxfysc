@@ -55,6 +55,12 @@ export function LeaderboardClient() {
 
       {error && <p className="form-error">{error}</p>}
 
+      {!error && players.length === 0 && (
+        <p className="mdm-sub" style={{ marginBottom: "1rem" }}>
+          No real channels yet. Sign up and post content to appear here.
+        </p>
+      )}
+
       <div className="mdm-table" role="table" aria-label="Top 50 leaderboard">
         <div className="mdm-row mdm-head" role="row">
           <span role="columnheader">#</span>
