@@ -473,35 +473,35 @@ input:focus {
   }
 }
 
-.mdm-table {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+/* 5 rows × 10 columns, filled top→bottom then left→right */
+.mdm-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, auto));
+  grid-auto-flow: column;
+  gap: 0.45rem;
+  width: 100%;
 }
 
-.mdm-row {
-  display: grid;
-  grid-template-columns: 52px minmax(160px, 1.4fr) minmax(140px, 1fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr);
-  gap: 0.6rem;
-  align-items: center;
-  padding: 0.7rem 0.85rem;
-  border-radius: 10px;
+.mdm-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.55rem 0.5rem 0.6rem;
+  border-radius: 8px;
   background: var(--mdm-row);
   color: #dce6ff;
+  border: 1px solid rgba(120, 160, 255, 0.1);
   animation: rowIn 380ms ease both;
 }
 
-.mdm-row:nth-child(even) {
+.mdm-cell:nth-child(odd) {
   background: var(--mdm-row-alt);
 }
 
-.mdm-row.mdm-head {
-  background: transparent;
-  color: #8090b8;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding-bottom: 0.2rem;
+.mdm-cell.empty {
+  opacity: 0.45;
 }
 
 @keyframes rowIn {
@@ -517,83 +517,73 @@ input:focus {
 
 .mdm-rank {
   font-family: var(--font-display), sans-serif;
-  font-size: 1.35rem;
+  font-size: 1.05rem;
+  line-height: 1;
   color: #9eb0ff;
 }
 
-.mdm-row.gold {
+.mdm-cell.gold {
   outline: 1px solid rgba(245, 200, 66, 0.45);
-  background: linear-gradient(90deg, rgba(245, 200, 66, 0.14), var(--mdm-row));
+  background: linear-gradient(180deg, rgba(245, 200, 66, 0.16), var(--mdm-row));
 }
 
-.mdm-row.gold .mdm-rank {
+.mdm-cell.gold .mdm-rank {
   color: var(--mdm-gold);
 }
 
-.mdm-row.silver {
+.mdm-cell.silver {
   outline: 1px solid rgba(201, 209, 224, 0.35);
 }
 
-.mdm-row.silver .mdm-rank {
+.mdm-cell.silver .mdm-rank {
   color: var(--mdm-silver);
 }
 
-.mdm-row.bronze {
+.mdm-cell.bronze {
   outline: 1px solid rgba(205, 127, 50, 0.4);
 }
 
-.mdm-row.bronze .mdm-rank {
+.mdm-cell.bronze .mdm-rank {
   color: #cd7f32;
 }
 
-.mdm-channel {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  min-width: 0;
-}
-
-.mdm-channel strong,
-.mdm-channel small {
+.mdm-channel-name {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.mdm-channel small {
-  color: #8fa0c8;
   font-size: 0.78rem;
-}
-
-.avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, #3d5afe, #00c6ff);
-  color: white;
-  font-weight: 700;
-  flex-shrink: 0;
+  font-weight: 600;
+  color: #edf3ff;
 }
 
 .mdm-subs {
-  font-size: 1.15rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: #ffffff;
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.mdm-subs.muted-dash {
+  color: #8090b8;
+  font-weight: 500;
+}
+
+.mdm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.45rem;
+  font-size: 0.68rem;
+  font-family: var(--font-mono), monospace;
 }
 
 .mdm-growth {
   color: #3ddc97;
-  font-family: var(--font-mono), monospace;
-  font-size: 0.92rem;
 }
 
 .mdm-gap {
   color: #ff8f8f;
-  font-family: var(--font-mono), monospace;
-  font-size: 0.92rem;
 }
 
 .home-hero {
@@ -650,35 +640,17 @@ input:focus {
     grid-template-columns: 1fr;
   }
 
-  .mdm-row {
-    grid-template-columns: 40px 1fr;
-    grid-template-areas:
-      "rank channel"
-      "subs subs"
-      "growth gap";
+  .mdm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(25, minmax(0, auto));
+    grid-auto-flow: column;
   }
+}
 
-  .mdm-row.mdm-head {
-    display: none;
-  }
-
-  .mdm-rank {
-    grid-area: rank;
-  }
-
-  .mdm-channel {
-    grid-area: channel;
-  }
-
-  .mdm-subs {
-    grid-area: subs;
-  }
-
-  .mdm-growth {
-    grid-area: growth;
-  }
-
-  .mdm-gap {
-    grid-area: gap;
+@media (max-width: 640px) {
+  .mdm-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-flow: row;
   }
 }
