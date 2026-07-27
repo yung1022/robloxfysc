@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LiveCounter } from "@/components/LiveCounter";
-import { formatGrowth } from "@/lib/growth";
 import type { PublicPlayer } from "@/lib/types";
 
 type BoardResponse = {
@@ -12,7 +11,20 @@ type BoardResponse = {
 
 const ROWS = 5;
 const COLS = 10;
-const CAPACITY = ROWS * COLS;
+
+/**
+ * Classic MDM Top 50 board:
+ * 10 columns × 5 rows, filled top→bottom then left→right.
+ *
+ *   1  6 11 16 21 26 31 36 41 46
+ *   2  7 12 17 22 27 32 37 42 47
+ *   3  8 13 18 23 28 33 38 43 48
+ *   4  9 14 19 24 29 34 39 44 49
+ *   5 10 15 20 25 30 35 40 45 50
+ */
+function rankAt(col: number, row: number): number {
+  return col * ROWS + row + 1;
+}
 
 export function LeaderboardClient() {
   const [players, setPlayers] = useState<PublicPlayer[]>([]);
@@ -46,27 +58,32 @@ export function LeaderboardClient() {
     return map;
   }, [players]);
 
-  // Ranks 1..50 in order; CSS grid-auto-flow:column fills top→bottom, left→right.
-  const ranks = useMemo(
-    () => Array.from({ length: CAPACITY }, (_, i) => i + 1),
-    []
+  const columns = useMemo(
+    () =>
+      Array.from({ length: COLS }, (_, col) =>
+        Array.from({ length: ROWS }, (_, row) => {
+          const rank = rankAt(col, row);
+          return { rank, player: byRank.get(rank) ?? null };
+        })
+      ),
+    [byRank]
   );
 
   return (
     <div className="mdm-board">
       <header className="mdm-header">
         <div>
-          <p className="mdm-kicker">LIVE · MDM STYLE</p>
-          <h1>Top 50 Channels</h1>
+          <p className="mdm-kicker">LIVE · TOP 50</p>
+          <h1>Most Subscribed Channels</h1>
           <p className="mdm-sub">
-            5 rows × 10 columns · filled top to bottom, left to right.
+            5 rows · 10 columns · ranked top to bottom, left to right
           </p>
         </div>
         <div className="mdm-pulse">
           <span className="pulse-dot" />
           LIVE
           {updatedAt ? (
-            <time> · refreshed {new Date(updatedAt * 1000).toLocaleTimeString()}</time>
+            <time> · {new Date(updatedAt * 1000).toLocaleTimeString()}</time>
           ) : null}
         </div>
       </header>
@@ -74,64 +91,68 @@ export function LeaderboardClient() {
       {error && <p className="form-error">{error}</p>}
 
       {!error && players.length === 0 && (
-        <p className="mdm-sub" style={{ marginBottom: "1rem" }}>
-          No real channels yet. Sign up and post content to appear here.
+        <p className="mdm-empty-note">
+          No signed-up channels yet — create an account to claim a spot.
         </p>
       )}
 
       <div
-        className="mdm-grid"
+        className="mdm-columns"
         role="list"
-        aria-label="Top 50 leaderboard, 5 rows by 10 columns"
+        aria-label="Top 50 leaderboard in 5 rows and 10 columns"
       >
-        {ranks.map((rank) => {
-          const player = byRank.get(rank);
-          if (!player) {
-            return (
-              <div key={`empty-${rank}`} className="mdm-cell empty" role="listitem">
-                <span className="mdm-rank">{rank}</span>
-                <span className="mdm-channel-name">—</span>
-                <span className="mdm-subs muted-dash">—</span>
-              </div>
-            );
-          }
+        {columns.map((column, colIndex) => (
+          <div
+            key={`col-${colIndex}`}
+            className="mdm-column"
+            role="group"
+            aria-label={`Ranks ${rankAt(colIndex, 0)} to ${rankAt(colIndex, ROWS - 1)}`}
+          >
+            {column.map(({ rank, player }) => {
+              const medal =
+                rank === 1
+                  ? "gold"
+                  : rank === 2
+                    ? "silver"
+                    : rank === 3
+                      ? "bronze"
+                      : "";
 
-          const next = byRank.get(rank + 1);
-          const gap = next ? player.subs - next.subs : 0;
-          const medal =
-            rank === 1 ? "gold" : rank === 2 ? "silver" : rank === 3 ? "bronze" : "";
+              if (!player) {
+                return (
+                  <div key={rank} className="mdm-entry empty" role="listitem">
+                    <span className="mdm-entry-rank">{rank}</span>
+                    <div className="mdm-entry-body">
+                      <span className="mdm-entry-name">—</span>
+                      <span className="mdm-entry-subs">—</span>
+                    </div>
+                  </div>
+                );
+              }
 
-          return (
-            <div
-              key={player.id}
-              className={`mdm-cell ${medal}`}
-              role="listitem"
-              style={{ animationDelay: `${rank * 12}ms` }}
-            >
-              <span className="mdm-rank">{rank}</span>
-              <span className="mdm-channel-name" title={player.channelName}>
-                {player.channelName}
-              </span>
-              <span className="mdm-subs">
-                <LiveCounter value={player.subs} growthPerSec={player.growth} />
-              </span>
-              <span className="mdm-meta">
-                <span className="mdm-growth">{formatGrowth(player.growth)}</span>
-                {next ? (
-                  <span className="mdm-gap">
-                    −
-                    <LiveCounter
-                      value={gap}
-                      growthPerSec={player.growth - next.growth}
-                    />
-                  </span>
-                ) : (
-                  <span className="mdm-gap">—</span>
-                )}
-              </span>
-            </div>
-          );
-        })}
+              return (
+                <div
+                  key={player.id}
+                  className={`mdm-entry ${medal}`}
+                  role="listitem"
+                >
+                  <span className="mdm-entry-rank">{rank}</span>
+                  <div className="mdm-entry-body">
+                    <span className="mdm-entry-name" title={player.channelName}>
+                      {player.channelName}
+                    </span>
+                    <span className="mdm-entry-subs">
+                      <LiveCounter
+                        value={player.subs}
+                        growthPerSec={player.growth}
+                      />
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -1,0 +1,44 @@
+name: CI and Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npx next build
+
+  # Permanent host: triggers a Render deploy when RENDER_DEPLOY_HOOK is set.
+  # Create a Web Service from render.yaml, then add the Deploy Hook URL as a
+  # repository secret named RENDER_DEPLOY_HOOK.
+  deploy-render:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy hook
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "RENDER_DEPLOY_HOOK secret not set — skip deploy."
+            echo "To host permanently:"
+            echo "1) Open https://dashboard.render.com and New > Blueprint"
+            echo "2) Select this repo (uses render.yaml)"
+            echo "3) Copy the service Deploy Hook into GitHub secret RENDER_DEPLOY_HOOK"
+            exit 0
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK"
+          echo "Render deploy triggered."

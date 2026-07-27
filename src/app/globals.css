@@ -473,117 +473,107 @@ input:focus {
   }
 }
 
-/* 5 rows × 10 columns, filled top→bottom then left→right */
-.mdm-grid {
+/* MDM Top 50: 10 columns × 5 rows (top→bottom, left→right) */
+.mdm-empty-note {
+  margin: 0 0 0.9rem;
+  color: #9fb4ff;
+  font-size: 0.9rem;
+}
+
+.mdm-columns {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
-  grid-template-rows: repeat(5, minmax(0, auto));
-  grid-auto-flow: column;
-  gap: 0.45rem;
+  gap: 0.35rem;
   width: 100%;
+  min-height: 420px;
 }
 
-.mdm-cell {
+.mdm-column {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.3rem;
   min-width: 0;
-  padding: 0.55rem 0.5rem 0.6rem;
-  border-radius: 8px;
-  background: var(--mdm-row);
+}
+
+.mdm-entry {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 0.35rem;
+  align-items: start;
+  min-height: 4.5rem;
+  padding: 0.4rem 0.4rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(13, 20, 36, 0.95);
+  border: 1px solid rgba(120, 160, 255, 0.12);
   color: #dce6ff;
-  border: 1px solid rgba(120, 160, 255, 0.1);
-  animation: rowIn 380ms ease both;
 }
 
-.mdm-cell:nth-child(odd) {
-  background: var(--mdm-row-alt);
+.mdm-column:nth-child(even) .mdm-entry {
+  background: rgba(16, 26, 46, 0.95);
 }
 
-.mdm-cell.empty {
-  opacity: 0.45;
+.mdm-entry.empty {
+  opacity: 0.4;
 }
 
-@keyframes rowIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.mdm-rank {
+.mdm-entry-rank {
   font-family: var(--font-display), sans-serif;
   font-size: 1.05rem;
-  line-height: 1;
+  line-height: 1.1;
   color: #9eb0ff;
+  text-align: right;
 }
 
-.mdm-cell.gold {
-  outline: 1px solid rgba(245, 200, 66, 0.45);
-  background: linear-gradient(180deg, rgba(245, 200, 66, 0.16), var(--mdm-row));
+.mdm-entry.gold {
+  border-color: rgba(245, 200, 66, 0.55);
+  background: linear-gradient(180deg, rgba(245, 200, 66, 0.18), rgba(13, 20, 36, 0.95));
 }
 
-.mdm-cell.gold .mdm-rank {
+.mdm-entry.gold .mdm-entry-rank {
   color: var(--mdm-gold);
 }
 
-.mdm-cell.silver {
-  outline: 1px solid rgba(201, 209, 224, 0.35);
+.mdm-entry.silver {
+  border-color: rgba(201, 209, 224, 0.4);
 }
 
-.mdm-cell.silver .mdm-rank {
+.mdm-entry.silver .mdm-entry-rank {
   color: var(--mdm-silver);
 }
 
-.mdm-cell.bronze {
-  outline: 1px solid rgba(205, 127, 50, 0.4);
+.mdm-entry.bronze {
+  border-color: rgba(205, 127, 50, 0.45);
 }
 
-.mdm-cell.bronze .mdm-rank {
+.mdm-entry.bronze .mdm-entry-rank {
   color: #cd7f32;
 }
 
-.mdm-channel-name {
+.mdm-entry-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.mdm-entry-name {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: #edf3ff;
+  line-height: 1.2;
 }
 
-.mdm-subs {
-  font-size: 0.95rem;
+.mdm-entry-subs {
+  font-size: 0.88rem;
   font-weight: 700;
   color: #ffffff;
   font-family: var(--font-mono), monospace;
   font-variant-numeric: tabular-nums;
-}
-
-.mdm-subs.muted-dash {
-  color: #8090b8;
-  font-weight: 500;
-}
-
-.mdm-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.45rem;
-  font-size: 0.68rem;
-  font-family: var(--font-mono), monospace;
-}
-
-.mdm-growth {
-  color: #3ddc97;
-}
-
-.mdm-gap {
-  color: #ff8f8f;
+  line-height: 1.2;
 }
 
 .home-hero {
@@ -618,6 +608,19 @@ input:focus {
   margin-top: 1.3rem;
 }
 
+@media (max-width: 1200px) {
+  .app-main:has(.mdm-board) {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .mdm-columns {
+    overflow-x: auto;
+    grid-template-columns: repeat(10, minmax(110px, 1fr));
+    padding-bottom: 0.5rem;
+  }
+}
+
 @media (max-width: 980px) {
   .app-shell {
     grid-template-columns: 1fr;
@@ -640,17 +643,13 @@ input:focus {
     grid-template-columns: 1fr;
   }
 
-  .mdm-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(25, minmax(0, auto));
-    grid-auto-flow: column;
+  .mdm-columns {
+    grid-template-columns: repeat(5, minmax(140px, 1fr));
   }
 }
 
 @media (max-width: 640px) {
-  .mdm-grid {
-    grid-template-columns: 1fr;
-    grid-template-rows: none;
-    grid-auto-flow: row;
+  .mdm-columns {
+    grid-template-columns: repeat(2, minmax(140px, 1fr));
   }
 }

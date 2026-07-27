@@ -1,6 +1,6 @@
 # FYSC — Find Your Sub Count
 
-YouTube growth simulator with sign-in, dashboard stats/commands, Unix-time growth math, and an MDM-style Top 50 leaderboard.
+YouTube growth simulator with sign-in, dashboard stats/commands, Unix-time growth math, and an MDM-style Top 50 leaderboard (5 rows × 10 columns).
 
 ## Features
 
@@ -11,7 +11,7 @@ YouTube growth simulator with sign-in, dashboard stats/commands, Unix-time growt
 3. **Growth logic**
    - Live subs = `subs + growth * (nowUnix - gainGrowthTime)`
    - When you gain growth, calculated subs are locked in, growth is added, and `gainGrowthTime` is set to the current Unix time
-4. **Leaderboard** — MDM-style live Top 50 with ticking counters
+4. **Leaderboard** — Top 50 in **5 rows × 10 columns**, filled **top → bottom, then left → right** (only real signed-up users)
 
 ## Run locally
 
@@ -27,14 +27,28 @@ npm test
 npm run build
 ```
 
-## Public / global access
+## Permanent hosting (recommended)
 
-Expose the production server through Cloudflare’s global network:
+Temporary tunnels (`trycloudflare.com`) die when the machine stops. For a **stable public URL**, deploy with the included Render Blueprint:
+
+1. Go to [Render Dashboard → New → Blueprint](https://dashboard.render.com/select-repo?type=blueprint)
+2. Connect the `robloxfysc` GitHub repo (uses `render.yaml` + `Dockerfile`)
+3. Render gives you a permanent URL like `https://fysc.onrender.com`
+4. (Optional) In the Render service → **Deploy Hook**, copy the URL and add it as a GitHub repo secret named `RENDER_DEPLOY_HOOK`  
+   Then every push to `main` auto-deploys via `.github/workflows/ci-deploy.yml`
+
+Player data is stored on a Render persistent disk at `/app/data`.
+
+### Docker (any VPS / Railway / Fly)
+
+```bash
+docker build -t fysc .
+docker run -p 3000:3000 -v fysc-data:/app/data fysc
+```
+
+## Temporary public tunnel (dev only)
 
 ```bash
 npm run build
-chmod +x scripts/public.sh
-./scripts/public.sh
+npm run public
 ```
-
-The script starts FYSC on port 3000 (if needed) and prints a public `https://*.trycloudflare.com` URL that anyone can open.

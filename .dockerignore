@@ -1,0 +1,10 @@
+.dockerignore
+.git
+.gitignore
+.next
+node_modules
+data
+PUBLIC_URL.txt
+*.md
+npm-debug.log*
+.DS_Store
