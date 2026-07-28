@@ -4,14 +4,10 @@ YouTube growth simulator with sign-in, dashboard stats/commands, Unix-time growt
 
 ## Features
 
-1. **Sign in / Register** — create a channel account and log back in
-2. **Dashboard**
-   - Stats viewer: live subscribers, views, and growth
-   - Commands: Post Video, Post Shorts, Go Live (each grants growth)
-3. **Growth logic**
-   - Live subs = `subs + growth * (nowUnix - gainGrowthTime)`
-   - When you gain growth, calculated subs are locked in, growth is added, and `gainGrowthTime` is set to the current Unix time
-4. **Leaderboard** — Top 50 in **5 rows × 10 columns**, filled **top → bottom, then left → right** (only real signed-up users)
+1. **Sign in / Register**
+2. **Dashboard** — live subs/views/growth + Post Video / Shorts / Live
+3. **Growth logic** — `subs + growth * (nowUnix - gainGrowthTime)`; gaining growth settles subs and resets the timestamp
+4. **Leaderboard** — Top 50 as **5 rows × 10 columns**, top→bottom then left→right (real users only)
 
 ## Run locally
 
@@ -20,43 +16,45 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-Without KV env vars, data is stored in `data/db.json`.
+Without Redis env vars, data uses `data/db.json`.
 
 ```bash
 npm test
 npm run build
 ```
 
-## Deploy on Vercel + KV (permanent)
+Check storage mode: [http://localhost:3000/api/health](http://localhost:3000/api/health)
 
-1. Push this repo and import it at [vercel.com/new](https://vercel.com/new)
-2. In the Vercel project → **Storage** → **Create Database** → **KV**
-3. Click **Connect to Project** (adds `KV_REST_API_URL` + `KV_REST_API_TOKEN`)
-4. Redeploy
+## Finish Vercel hosting (required)
 
-FYSC stores the whole game DB under the KV key `fysc:db`.  
-Locally you can copy `.env.example` → `.env.local` and paste the same KV values to share the production DB.
+Production is currently broken for sign-up until Redis is connected (`ENOENT mkdir /var/task/data`).
 
-## Other permanent hosts
+Vercel KV was discontinued — use **Upstash Redis**:
 
-### Render Blueprint
+1. Open your project on [vercel.com](https://vercel.com) → **Storage**
+2. **Create Database** → **Upstash Redis** → create & **Connect** to this project  
+   (injects `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`)
+3. **Deployments → Redeploy** the latest production deployment  
+   (or merge this PR so production gets the Redis-backed code)
+4. Visit `/api/health` — should show `"storage":"upstash-redis"` and `"ok":true`
+5. Register a channel — data now persists forever on Redis
 
-1. [Render → New → Blueprint](https://dashboard.render.com/select-repo?type=blueprint)
-2. Select this repo (`render.yaml` + `Dockerfile`)
-3. Optional: set GitHub secret `RENDER_DEPLOY_HOOK` for auto-deploys from `.github/workflows/ci-deploy.yml`
+Optional local use of the same DB:
+
+```bash
+npx vercel env pull .env.local
+npm run dev
+```
+
+## Other hosts
+
+### Render
+
+[New → Blueprint](https://dashboard.render.com/select-repo?type=blueprint) using `render.yaml` + `Dockerfile` (persistent disk at `/app/data`).
 
 ### Docker
 
 ```bash
 docker build -t fysc .
 docker run -p 3000:3000 -v fysc-data:/app/data fysc
-```
-
-## Temporary public tunnel (dev only)
-
-```bash
-npm run build
-npm run public
 ```
