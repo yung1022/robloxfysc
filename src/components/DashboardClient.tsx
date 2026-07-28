@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { LiveCounter } from "@/components/LiveCounter";
+import { LiveSubCounter, LiveViewCounter } from "@/components/LiveCounter";
 import { formatGrowth } from "@/lib/growth";
 import type { CommandType, PublicPlayer } from "@/lib/types";
 
@@ -117,26 +117,30 @@ export function DashboardClient() {
       <section className="stats-grid" aria-label="Stats viewer">
         <article className="stat-tile accent">
           <p className="stat-label">Subscribers</p>
-          <LiveCounter
+          <LiveSubCounter
             className="stat-value"
-            value={player.subs}
-            growthPerSec={player.growth}
+            storedSubs={player.storedSubs ?? player.subs}
+            growth={player.growth}
+            gainGrowthTime={player.gainGrowthTime}
           />
-          <p className="stat-meta">Live estimate from growth + gain time</p>
+          <p className="stat-meta">
+            growth × (1 − 0.99999^(0.2 × seconds since last upload))
+          </p>
         </article>
         <article className="stat-tile">
           <p className="stat-label">Views</p>
-          <LiveCounter
+          <LiveViewCounter
             className="stat-value"
-            value={player.views}
-            growthPerSec={player.growth * 18}
+            storedViews={player.storedViews ?? player.views}
+            growth={player.growth}
+            gainGrowthTime={player.gainGrowthTime}
           />
           <p className="stat-meta">Lifetime view count</p>
         </article>
         <article className="stat-tile">
           <p className="stat-label">Growth</p>
           <p className="stat-value growth">{formatGrowth(player.growth)}</p>
-          <p className="stat-meta">{player.growth.toFixed(4)} subs / sec</p>
+          <p className="stat-meta">{player.growth.toFixed(4)} growth potential</p>
         </article>
       </section>
 

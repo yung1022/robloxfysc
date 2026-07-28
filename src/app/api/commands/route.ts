@@ -29,7 +29,7 @@ export async function POST(request: Request) {
         throw new Error(`Command on cooldown (${remaining}s left)`);
       }
 
-      // Settle calculated subs from prior growth, then add growth and reset gainGrowthTime.
+      // Settle asymptotic subs since last upload, keep views logic, then add growth.
       const next = applyGrowthGain(player, reward.growth, reward.views, now);
       return {
         ...next,
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       player: toPublicPlayer(updated, now),
       gained: { growth: reward.growth, views: reward.views },
-      message: `${reward.label} published! +${reward.growth.toFixed(3)} growth/s`,
+      message: `${reward.label} published! +${reward.growth.toFixed(3)} growth`,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Command failed";
