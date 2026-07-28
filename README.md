@@ -27,24 +27,24 @@ Check storage mode: [http://localhost:3000/api/health](http://localhost:3000/api
 
 ## Finish Vercel hosting (required)
 
-Production is currently broken for sign-up until Redis is connected (`ENOENT mkdir /var/task/data`).
+Live check: open [`/api/health`](https://robloxfysc.vercel.app/api/health).
 
-Vercel KV was discontinued — use **Upstash Redis**:
+If you see `"storage":"local-file"` / `"redisConfigured":false`, Redis env vars are **not on that deployment** yet — connecting the store alone is not enough.
 
-1. Open your project on [vercel.com](https://vercel.com) → **Storage**
-2. **Create Database** → **Upstash Redis** → create & **Connect** to this project  
-   (injects `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`)
-3. **Deployments → Redeploy** the latest production deployment  
-   (or merge this PR so production gets the Redis-backed code)
-4. Visit `/api/health` — should show `"storage":"upstash-redis"` and `"ok":true`
-5. Register a channel — data now persists forever on Redis
+### Fix (most common)
 
-Optional local use of the same DB:
+1. Vercel → your project → **Storage** → open the Upstash Redis store  
+2. Make sure it is **connected to this project** and enabled for **Production**  
+3. **Deployments → Redeploy** the latest Production deploy (required so env vars are injected)  
+4. Reload `/api/health` — expect:
 
-```bash
-npx vercel env pull .env.local
-npm run dev
+```json
+{ "ok": true, "storage": "upstash-redis", "redisConfigured": true, "key": "fysc:db" }
 ```
+
+5. Register a channel — data is stored with Redis `GET`/`SET` on key `fysc:db`
+
+The app already uses one-key Redis storage in `src/lib/db.ts` (`ensureDb` / `writeDb`). The old file error happens only when Redis env vars are missing and it falls back to disk.
 
 ## Other hosts
 

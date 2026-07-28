@@ -8,7 +8,8 @@ import { nowUnix } from "./growth";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "db.json");
-const KV_KEY = "fysc:db";
+/** Single Redis key holding the whole game database. */
+export const DB_KEY = "fysc:db";
 
 let writeQueue: Promise<void> = Promise.resolve();
 let redisClient: Redis | null = null;
@@ -31,12 +32,43 @@ function sanitize(db: Database): Database {
   };
 }
 
+function firstEnv(...keys: string[]): string | undefined {
+  for (const key of keys) {
+    const value = process.env[key]?.trim();
+    if (value) return value;
+  }
+  return undefined;
+}
+
 function redisUrl(): string | undefined {
-  return process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  return firstEnv(
+    "UPSTASH_REDIS_REST_URL",
+    "KV_REST_API_URL",
+    "REDIS_URL",
+    "UPSTASH_REDIS_URL"
+  );
 }
 
 function redisToken(): string | undefined {
-  return process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  return firstEnv(
+    "UPSTASH_REDIS_REST_TOKEN",
+    "KV_REST_API_TOKEN",
+    "UPSTASH_REDIS_TOKEN"
+  );
+}
+
+/** Which Redis-related env vars are present (values never exposed). */
+export function redisEnvStatus(): Record<string, boolean> {
+  const keys = [
+    "UPSTASH_REDIS_REST_URL",
+    "UPSTASH_REDIS_REST_TOKEN",
+    "KV_REST_API_URL",
+    "KV_REST_API_TOKEN",
+    "REDIS_URL",
+    "UPSTASH_REDIS_URL",
+    "UPSTASH_REDIS_TOKEN",
+  ];
+  return Object.fromEntries(keys.map((key) => [key, Boolean(process.env[key]?.trim())]));
 }
 
 /** Upstash Redis via Vercel Marketplace (replaces discontinued Vercel KV). */
@@ -50,37 +82,44 @@ export function storageMode(): "upstash-redis" | "local-file" {
 
 function getRedis(): Redis {
   if (!redisClient) {
-    const url = redisUrl();
-    const token = redisToken();
-    if (!url || !token) {
-      throw new Error(
-        "Redis is not configured. In Vercel: Storage → Create → Upstash Redis → Connect project."
-      );
+    // Prefer official fromEnv when the standard Upstash vars exist.
+    if (
+      process.env.UPSTASH_REDIS_REST_URL?.trim() &&
+      process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
+    ) {
+      redisClient = Redis.fromEnv();
+    } else {
+      const url = redisUrl();
+      const token = redisToken();
+      if (!url || !token) {
+        throw new Error(
+          "Redis env vars missing. In Vercel: Storage → your Upstash store → Connect Project → enable Production → Redeploy."
+        );
+      }
+      redisClient = new Redis({ url, token });
     }
-    redisClient = new Redis({ url, token });
   }
   return redisClient;
 }
 
-async function readFromRedis(): Promise<Database> {
-  const stored = await getRedis().get<Database>(KV_KEY);
-  if (!stored) {
-    const db = emptyDb();
-    await getRedis().set(KV_KEY, db);
-    return db;
+/**
+ * ensureDb / writeDb use Redis GET/SET on one key (`fysc:db`) when configured.
+ * Locally, without Redis env vars, they fall back to data/db.json.
+ */
+async function ensureDb(): Promise<Database> {
+  if (usingRedis()) {
+    const stored = await getRedis().get<Database>(DB_KEY);
+    if (!stored) {
+      const db = emptyDb();
+      await getRedis().set(DB_KEY, db);
+      return db;
+    }
+    return sanitize(stored);
   }
-  return sanitize(stored);
-}
 
-async function writeToRedis(db: Database): Promise<void> {
-  await getRedis().set(KV_KEY, sanitize(db));
-}
-
-async function readFromFile(): Promise<Database> {
-  // Vercel serverless has a read-only filesystem — refuse file mode there.
   if (process.env.VERCEL) {
     throw new Error(
-      "File database cannot run on Vercel. Connect Upstash Redis: Project → Storage → Create Database → Upstash Redis → Connect."
+      "Redis env vars are not available on this deployment. Connect Upstash to Production and Redeploy. Check /api/health."
     );
   }
 
@@ -95,26 +134,21 @@ async function readFromFile(): Promise<Database> {
   }
 }
 
-async function writeToFile(db: Database): Promise<void> {
+async function writeDb(db: Database): Promise<void> {
+  const clean = sanitize(db);
+  if (usingRedis()) {
+    await getRedis().set(DB_KEY, clean);
+    return;
+  }
+
   if (process.env.VERCEL) {
     throw new Error(
-      "File database cannot run on Vercel. Connect Upstash Redis in the Vercel Storage tab."
+      "Redis env vars are not available on this deployment. Connect Upstash to Production and Redeploy. Check /api/health."
     );
   }
+
   await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(DB_PATH, JSON.stringify(sanitize(db), null, 2), "utf8");
-}
-
-async function ensureDb(): Promise<Database> {
-  return usingRedis() ? readFromRedis() : readFromFile();
-}
-
-async function writeDb(db: Database): Promise<void> {
-  if (usingRedis()) {
-    await writeToRedis(db);
-  } else {
-    await writeToFile(db);
-  }
+  await fs.writeFile(DB_PATH, JSON.stringify(clean, null, 2), "utf8");
 }
 
 export async function withDb<T>(fn: (db: Database) => Promise<T> | T): Promise<T> {
