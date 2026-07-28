@@ -46,7 +46,7 @@ export function LeaderboardClient() {
 
   useEffect(() => {
     refresh();
-    const id = setInterval(refresh, 4000);
+    const id = setInterval(refresh, 60_000);
     return () => clearInterval(id);
   }, [refresh]);
 
@@ -76,7 +76,7 @@ export function LeaderboardClient() {
           <p className="mdm-kicker">LIVE · TOP 50</p>
           <h1>Most Subscribed Channels</h1>
           <p className="mdm-sub">
-            5 rows · 10 columns · ranked top to bottom, left to right
+            5×10 board · DB refresh every 60s · live subs from formula
           </p>
         </div>
         <div className="mdm-pulse">
