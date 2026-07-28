@@ -3,9 +3,14 @@ import { getCurrentPlayer } from "@/lib/auth";
 import { updatePlayer } from "@/lib/db";
 import { applyGrowthGain, nowUnix, toPublicPlayer } from "@/lib/growth";
 import { COMMAND_REWARDS, type CommandType } from "@/lib/types";
+import { playerToSnapshot, cooldownsFromSnapshot } from "@/lib/playerSnapshot";
+import { writeSnapshotCookie } from "@/lib/playerSnapshotServer";
 
 const VALID: CommandType[] = ["video", "shorts", "live"];
 
+/**
+ * Only DB write path for gameplay. Settles subs/views, adds growth, refreshes snapshot cookie.
+ */
 export async function POST(request: Request) {
   const current = await getCurrentPlayer();
   if (!current) {
@@ -29,7 +34,6 @@ export async function POST(request: Request) {
         throw new Error(`Command on cooldown (${remaining}s left)`);
       }
 
-      // Settle asymptotic subs since last upload, keep views logic, then add growth.
       const next = applyGrowthGain(player, reward.growth, reward.views, now);
       return {
         ...next,
@@ -40,10 +44,16 @@ export async function POST(request: Request) {
       };
     });
 
+    const snap = playerToSnapshot(updated, now);
+    await writeSnapshotCookie(snap);
+
     return NextResponse.json({
       player: toPublicPlayer(updated, now),
+      cooldowns: cooldownsFromSnapshot(snap, now),
+      commands: COMMAND_REWARDS,
       gained: { growth: reward.growth, views: reward.views },
       message: `${reward.label} published! +${reward.growth.toFixed(3)} growth`,
+      source: "db",
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Command failed";

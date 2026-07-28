@@ -1,18 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { LiveSubCounter, LiveViewCounter } from "@/components/LiveCounter";
-import { formatGrowth } from "@/lib/growth";
+import { formatGrowth, nowUnix } from "@/lib/growth";
 import type { CommandType, PublicPlayer } from "@/lib/types";
+import { COMMAND_REWARDS } from "@/lib/types";
+import {
+  cooldownsFromSnapshot,
+  readSnapshotFromDocument,
+  snapshotToPublicPlayer,
+  writeSnapshotToDocument,
+  type PlayerSnapshot,
+} from "@/lib/playerSnapshot";
 
 type StatsResponse = {
   player: PublicPlayer;
   cooldowns: Record<CommandType, number>;
-  commands: Record<
-    CommandType,
-    { growth: number; views: number; cooldownSec: number; label: string; description: string }
-  >;
+  commands: typeof COMMAND_REWARDS;
+  source?: string;
 };
+
+function statsFromSnapshot(snap: PlayerSnapshot): StatsResponse {
+  const now = nowUnix();
+  return {
+    player: snapshotToPublicPlayer(snap, now),
+    cooldowns: cooldownsFromSnapshot(snap, now),
+    commands: COMMAND_REWARDS,
+    source: "cookie",
+  };
+}
 
 export function DashboardClient() {
   const [data, setData] = useState<StatsResponse | null>(null);
@@ -20,26 +36,48 @@ export function DashboardClient() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<CommandType | null>(null);
 
-  const refresh = useCallback(async () => {
-    const res = await fetch("/api/stats");
-    if (!res.ok) {
-      setError("Please sign in to view your dashboard.");
-      setData(null);
+  // Cookie-first: calculate live stats locally. Redis only if cookie missing or on post.
+  useEffect(() => {
+    const local = readSnapshotFromDocument();
+    if (local) {
+      setData(statsFromSnapshot(local));
       return;
     }
-    const json = (await res.json()) as StatsResponse;
-    setData(json);
-    setError("");
+
+    let cancelled = false;
+    (async () => {
+      const res = await fetch("/api/stats");
+      if (cancelled) return;
+      if (!res.ok) {
+        setError("Please sign in to view your dashboard.");
+        setData(null);
+        return;
+      }
+      // Server Set-Cookie seeds fysc_snap; prefer reading it.
+      const seeded = readSnapshotFromDocument();
+      if (seeded) {
+        setData(statsFromSnapshot(seeded));
+        setError("");
+        return;
+      }
+      const json = (await res.json()) as StatsResponse;
+      setData(json);
+      setError("");
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  useEffect(() => {
-    refresh();
-    const id = setInterval(refresh, 5000);
-    return () => clearInterval(id);
-  }, [refresh]);
-
+  // Local cooldown tick from cookie snapshot — no Redis.
   useEffect(() => {
     const id = setInterval(() => {
+      const snap = readSnapshotFromDocument();
+      if (snap) {
+        setData(statsFromSnapshot(snap));
+        return;
+      }
       setData((prev) => {
         if (!prev) return prev;
         const next = {
@@ -73,7 +111,19 @@ export function DashboardClient() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Command failed");
       setMessage(json.message);
-      await refresh();
+
+      const snap = readSnapshotFromDocument();
+      if (snap) {
+        writeSnapshotToDocument(snap);
+        setData(statsFromSnapshot(snap));
+      } else if (json.player && json.cooldowns) {
+        setData({
+          player: json.player,
+          cooldowns: json.cooldowns,
+          commands: json.commands || COMMAND_REWARDS,
+          source: "db",
+        });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Command failed");
     } finally {
@@ -110,7 +160,10 @@ export function DashboardClient() {
         <div>
           <p className="eyebrow">Channel dashboard</p>
           <h1>{player.channelName}</h1>
-          <p className="lede">Track live stats and post content to gain growth.</p>
+          <p className="lede">
+            Live subs/views are calculated from your cookie snapshot. Redis is only
+            used when you post.
+          </p>
         </div>
       </header>
 
@@ -166,7 +219,7 @@ export function DashboardClient() {
                 <span className="cmd-label">{cmd.label}</span>
                 <span className="cmd-desc">{cmd.description}</span>
                 <span className="cmd-reward">
-                  +{cmd.growth.toFixed(3)} growth/s · +{cmd.views.toLocaleString()} views
+                  +{cmd.growth.toFixed(3)} growth · +{cmd.views.toLocaleString()} views
                 </span>
                 <span className="cmd-state">
                   {busy === key

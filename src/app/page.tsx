@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
-import { getCurrentPlayer } from "@/lib/auth";
+import { readSnapshotCookie } from "@/lib/playerSnapshotServer";
 import { redirect } from "next/navigation";
 
 export default async function HomePage() {
-  const player = await getCurrentPlayer();
-  if (player) redirect("/dashboard");
+  const snap = await readSnapshotCookie();
+  if (snap) redirect("/dashboard");
 
   return (
     <AppShell>

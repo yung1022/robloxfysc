@@ -1,12 +1,13 @@
 import { SideNav } from "@/components/SideNav";
-import { getCurrentPlayer } from "@/lib/auth";
+import { readSnapshotCookie } from "@/lib/playerSnapshotServer";
 
+/** Nav uses the snapshot cookie — no Redis read on every page render. */
 export async function AppShell({ children }: { children: React.ReactNode }) {
-  const player = await getCurrentPlayer();
+  const snap = await readSnapshotCookie();
 
   return (
     <div className="app-shell">
-      <SideNav username={player?.username} channelName={player?.channelName} />
+      <SideNav username={snap?.username} channelName={snap?.channelName} />
       <main className="app-main">{children}</main>
     </div>
   );

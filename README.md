@@ -23,7 +23,10 @@ npm test
 npm run build
 ```
 
-Check storage mode: [http://localhost:3000/api/health](http://localhost:3000/api/health)
+## Redis usage (optimized)
+
+- **Dashboard:** baselines live in the `fysc_snap` cookie; subs/views are calculated in the browser. Redis is read/written mainly when you **post**.
+- **Leaderboard:** shared cache refreshes at most **once per minute**; between refreshes, clients calculate live subs from the formula.
 
 ## Finish Vercel hosting (required)
 
