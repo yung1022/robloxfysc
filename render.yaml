@@ -1,0 +1,17 @@
+# Permanent hosting on Render (https://render.com)
+# Connect this GitHub repo in the Render dashboard, or use the Blueprint.
+services:
+  - type: web
+    name: fysc
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+    disk:
+      name: fysc-data
+      mountPath: /app/data
+      sizeGB: 1

@@ -53,6 +53,7 @@ export async function createSession(playerId: string): Promise<string> {
   cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_DAYS * 24 * 60 * 60,
   });
@@ -68,7 +69,13 @@ export async function destroySession(): Promise<void> {
       db.sessions = db.sessions.filter((s) => s.token !== token);
     });
   }
-  cookieStore.set(COOKIE_NAME, "", { httpOnly: true, path: "/", maxAge: 0 });
+  cookieStore.set(COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+  });
 }
 
 export async function getCurrentPlayer(): Promise<Player | null> {
