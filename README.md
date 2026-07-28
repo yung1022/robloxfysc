@@ -22,24 +22,32 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+Without KV env vars, data is stored in `data/db.json`.
+
 ```bash
 npm test
 npm run build
 ```
 
-## Permanent hosting (recommended)
+## Deploy on Vercel + KV (permanent)
 
-Temporary tunnels (`trycloudflare.com`) die when the machine stops. For a **stable public URL**, deploy with the included Render Blueprint:
+1. Push this repo and import it at [vercel.com/new](https://vercel.com/new)
+2. In the Vercel project → **Storage** → **Create Database** → **KV**
+3. Click **Connect to Project** (adds `KV_REST_API_URL` + `KV_REST_API_TOKEN`)
+4. Redeploy
 
-1. Go to [Render Dashboard → New → Blueprint](https://dashboard.render.com/select-repo?type=blueprint)
-2. Connect the `robloxfysc` GitHub repo (uses `render.yaml` + `Dockerfile`)
-3. Render gives you a permanent URL like `https://fysc.onrender.com`
-4. (Optional) In the Render service → **Deploy Hook**, copy the URL and add it as a GitHub repo secret named `RENDER_DEPLOY_HOOK`  
-   Then every push to `main` auto-deploys via `.github/workflows/ci-deploy.yml`
+FYSC stores the whole game DB under the KV key `fysc:db`.  
+Locally you can copy `.env.example` → `.env.local` and paste the same KV values to share the production DB.
 
-Player data is stored on a Render persistent disk at `/app/data`.
+## Other permanent hosts
 
-### Docker (any VPS / Railway / Fly)
+### Render Blueprint
+
+1. [Render → New → Blueprint](https://dashboard.render.com/select-repo?type=blueprint)
+2. Select this repo (`render.yaml` + `Dockerfile`)
+3. Optional: set GitHub secret `RENDER_DEPLOY_HOOK` for auto-deploys from `.github/workflows/ci-deploy.yml`
+
+### Docker
 
 ```bash
 docker build -t fysc .

@@ -2,11 +2,13 @@ import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
+import { kv } from "@vercel/kv";
 import type { Database, Player } from "./types";
 import { nowUnix } from "./growth";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "db.json");
+const KV_KEY = "fysc:db";
 
 let writeQueue: Promise<void> = Promise.resolve();
 
@@ -15,27 +17,65 @@ export function isRealPlayer(player: Player): boolean {
   return Boolean(player.passwordHash);
 }
 
-async function ensureDb(): Promise<Database> {
+function emptyDb(): Database {
+  return { players: [], sessions: [] };
+}
+
+function sanitize(db: Database): Database {
+  const realPlayers = (db.players ?? []).filter(isRealPlayer);
+  const realIds = new Set(realPlayers.map((p) => p.id));
+  return {
+    players: realPlayers,
+    sessions: (db.sessions ?? []).filter((s) => realIds.has(s.playerId)),
+  };
+}
+
+/** Prefer Vercel KV in production; fall back to local JSON for offline/dev. */
+export function usingVercelKv(): boolean {
+  return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
+}
+
+async function readFromKv(): Promise<Database> {
+  const stored = await kv.get<Database>(KV_KEY);
+  if (!stored) {
+    const db = emptyDb();
+    await kv.set(KV_KEY, db);
+    return db;
+  }
+  return sanitize(stored);
+}
+
+async function writeToKv(db: Database): Promise<void> {
+  await kv.set(KV_KEY, sanitize(db));
+}
+
+async function readFromFile(): Promise<Database> {
   await fs.mkdir(DATA_DIR, { recursive: true });
   try {
     const raw = await fs.readFile(DB_PATH, "utf8");
-    const db = JSON.parse(raw) as Database;
-    // Drop any leftover seeded/fake channels from older builds.
-    const realPlayers = (db.players ?? []).filter(isRealPlayer);
-    const realIds = new Set(realPlayers.map((p) => p.id));
-    db.players = realPlayers;
-    db.sessions = (db.sessions ?? []).filter((s) => realIds.has(s.playerId));
-    return db;
+    return sanitize(JSON.parse(raw) as Database);
   } catch {
-    const db: Database = { players: [], sessions: [] };
+    const db = emptyDb();
     await fs.writeFile(DB_PATH, JSON.stringify(db, null, 2), "utf8");
     return db;
   }
 }
 
-async function writeDb(db: Database): Promise<void> {
+async function writeToFile(db: Database): Promise<void> {
   await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(DB_PATH, JSON.stringify(db, null, 2), "utf8");
+  await fs.writeFile(DB_PATH, JSON.stringify(sanitize(db), null, 2), "utf8");
+}
+
+async function ensureDb(): Promise<Database> {
+  return usingVercelKv() ? readFromKv() : readFromFile();
+}
+
+async function writeDb(db: Database): Promise<void> {
+  if (usingVercelKv()) {
+    await writeToKv(db);
+  } else {
+    await writeToFile(db);
+  }
 }
 
 export async function withDb<T>(fn: (db: Database) => Promise<T> | T): Promise<T> {

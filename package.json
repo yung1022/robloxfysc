@@ -11,6 +11,7 @@
     "public": "bash scripts/public.sh"
   },
   "dependencies": {
+    "@vercel/kv": "^3.0.0",
     "bcryptjs": "^3.0.3",
     "next": "15.5.22",
     "react": "19.1.0",
