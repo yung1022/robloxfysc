@@ -6,19 +6,31 @@ export function nowUnix(): number {
 }
 
 /**
- * Live subscriber count from stored baseline + growth over elapsed time.
- * currentSubs = subs + growth * (now - gainGrowthTime)
+ * Subscribers gained since the last upload:
+ * growth * (1 - 0.99999^(0.2 * (now - lastUploadUnix)))
+ */
+export function subsGainedSinceUpload(growth: number, elapsedSec: number): number {
+  const elapsed = Math.max(0, elapsedSec);
+  if (growth === 0 || elapsed === 0) return 0;
+  const factor = Math.pow(0.99999, 0.2 * elapsed);
+  if (!Number.isFinite(factor)) return growth;
+  return growth * (1 - factor);
+}
+
+/**
+ * Live subscriber count from stored baseline + asymptotic gain since last upload.
  */
 export function calculateSubs(
   player: Pick<Player, "subs" | "growth" | "gainGrowthTime">,
   now: number = nowUnix()
 ): number {
   const elapsed = Math.max(0, now - player.gainGrowthTime);
-  return player.subs + player.growth * elapsed;
+  return player.subs + subsGainedSinceUpload(player.growth, elapsed);
 }
 
 /**
  * Views also accrue passively from growth (views grow faster than subs).
+ * Kept as the existing linear views logic.
  */
 export function calculateViews(
   player: Pick<Player, "views" | "growth" | "gainGrowthTime">,
@@ -29,10 +41,11 @@ export function calculateViews(
 }
 
 /**
- * When growth is gained:
- * 1. Lock in calculated subs/views from prior growth + gainGrowthTime
- * 2. Add the new growth (and optional instant views)
- * 3. Set gainGrowthTime to current Unix time
+ * When a video/short/live is uploaded:
+ * 1. Add subs gained since last upload via the asymptotic formula
+ * 2. Keep views settle + instant view gain
+ * 3. Add growth
+ * 4. Set last-upload time (gainGrowthTime) to now
  */
 export function applyGrowthGain<T extends Pick<Player, "subs" | "views" | "growth" | "gainGrowthTime">>(
   player: T,
@@ -74,8 +87,12 @@ export function toPublicPlayer(
     id: player.id,
     username: player.username,
     channelName: player.channelName,
+    /** Live estimated subscribers (baseline + asymptotic gain since last upload). */
     subs: calculateSubs(player, now),
+    /** Stored baseline used by the live counter formula. */
+    storedSubs: player.subs,
     views: calculateViews(player, now),
+    storedViews: player.views,
     growth: player.growth,
     gainGrowthTime: player.gainGrowthTime,
     rank,
@@ -91,10 +108,10 @@ export function formatCount(n: number): string {
   return Math.floor(n).toLocaleString("en-US");
 }
 
-export function formatGrowth(growthPerSec: number): string {
-  const perDay = growthPerSec * 86400;
-  if (perDay >= 1_000_000) return `+${(perDay / 1_000_000).toFixed(2)}M/day`;
-  if (perDay >= 1_000) return `+${(perDay / 1_000).toFixed(2)}K/day`;
-  if (perDay >= 1) return `+${perDay.toFixed(1)}/day`;
-  return `+${growthPerSec.toFixed(4)}/s`;
+export function formatGrowth(growth: number): string {
+  // Growth is the asymptotic sub potential for the current upload period.
+  if (growth >= 1_000_000) return `${(growth / 1_000_000).toFixed(2)}M pot.`;
+  if (growth >= 1_000) return `${(growth / 1_000).toFixed(2)}K pot.`;
+  if (growth >= 1) return `${growth.toFixed(2)} pot.`;
+  return `${growth.toFixed(4)} pot.`;
 }

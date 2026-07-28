@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { LiveCounter } from "@/components/LiveCounter";
+import { LiveSubCounter } from "@/components/LiveCounter";
 import type { PublicPlayer } from "@/lib/types";
 
 type BoardResponse = {
@@ -142,9 +142,10 @@ export function LeaderboardClient() {
                       {player.channelName}
                     </span>
                     <span className="mdm-entry-subs">
-                      <LiveCounter
-                        value={player.subs}
-                        growthPerSec={player.growth}
+                      <LiveSubCounter
+                        storedSubs={player.storedSubs ?? player.subs}
+                        growth={player.growth}
+                        gainGrowthTime={player.gainGrowthTime}
                       />
                     </span>
                   </div>

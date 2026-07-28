@@ -21,8 +21,12 @@ export interface PublicPlayer {
   id: string;
   username: string;
   channelName: string;
+  /** Live estimated subscribers. */
   subs: number;
+  /** Stored subscriber baseline at last upload. */
+  storedSubs: number;
   views: number;
+  storedViews: number;
   growth: number;
   gainGrowthTime: number;
   rank?: number;
