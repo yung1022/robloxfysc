@@ -49,21 +49,21 @@ export const COMMAND_REWARDS: Record<
   { growth: number; views: number; cooldownSec: number; label: string; description: string }
 > = {
   video: {
-    growth: 0.08,
+    growth: 80,
     views: 2500,
     cooldownSec: 20,
     label: "Post Video",
     description: "Upload a long-form video for solid sustained growth.",
   },
   shorts: {
-    growth: 0.045,
+    growth: 45,
     views: 1200,
     cooldownSec: 10,
     label: "Post Shorts",
     description: "Drop a Short for quick discovery and growth.",
   },
   live: {
-    growth: 0.15,
+    growth: 150,
     views: 5000,
     cooldownSec: 45,
     label: "Go Live",

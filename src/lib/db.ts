@@ -156,7 +156,7 @@ export async function createPlayer(
       channelName: channelName.trim() || username.trim(),
       subs: 0,
       views: 0,
-      growth: 0.001,
+      growth: 1,
       gainGrowthTime: now,
       createdAt: now,
       lastCommandAt: { video: 0, shorts: 0, live: 0 },
