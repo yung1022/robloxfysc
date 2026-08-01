@@ -1,13 +1,14 @@
-# FYSC — Find Your Sub Count
+# FYSC — Faking Your Subscriber Count
 
-YouTube growth simulator with sign-in, dashboard stats/commands, Unix-time growth math, and an MDM-style Top 50 leaderboard (5 rows × 10 columns).
+YouTube growth simulator with sign-in, dashboard stats/commands, Unix-time growth math, closing-gap battles, and an MDM-style Top 50 leaderboard (5 rows × 10 columns).
 
 ## Features
 
 1. **Sign in / Register**
 2. **Dashboard** — live subs/views/growth + Post Video / Shorts / Live
 3. **Growth logic** — on upload, add `growth * (1 - 0.99999^(0.2 * (now - lastUpload)))` subscribers, then add growth and reset last-upload time; views keep the existing linear settle + bonus
-4. **Leaderboard** — Top 50 as **5 rows × 10 columns**, top→bottom then left→right (real users only)
+4. **Battles** — races where a faster-growing channel is closing the gap and about to surpass the one above them
+5. **Leaderboard** — Top 50 as **5 rows × 10 columns**, top→bottom then left→right (real users only)
 
 ## Run locally
 

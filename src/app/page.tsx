@@ -11,10 +11,11 @@ export default async function HomePage() {
     <AppShell>
       <section className="home-hero">
         <p className="eyebrow">FYSC</p>
-        <h1>Find Your Sub Count</h1>
+        <h1>Faking Your Subscriber Count</h1>
         <p>
           Build a channel, post content to gain growth, watch subscribers climb in
-          real time, and battle for the Top 50 MDM-style leaderboard.
+          real time, catch closing races in Battles, and climb the Top 50 MDM-style
+          leaderboard.
         </p>
         <div className="home-actions">
           <Link className="primary-btn" href="/register">
@@ -22,6 +23,9 @@ export default async function HomePage() {
           </Link>
           <Link className="ghost-btn linkish" href="/login">
             Sign in
+          </Link>
+          <Link className="ghost-btn linkish" href="/battles">
+            Watch battles
           </Link>
           <Link className="ghost-btn linkish" href="/leaderboard">
             View Top 50

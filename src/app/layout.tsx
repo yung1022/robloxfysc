@@ -19,9 +19,9 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FYSC — Find Your Sub Count",
+  title: "FYSC — Faking Your Subscriber Count",
   description:
-    "Sign in, grow your channel with videos/shorts/live, and climb the MDM-style Top 50 leaderboard.",
+    "Sign in, grow your channel with videos/shorts/live, watch closing battles, and climb the MDM-style Top 50 leaderboard.",
 };
 
 export default function RootLayout({

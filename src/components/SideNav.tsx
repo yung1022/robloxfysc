@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 const LINKS = [
   { href: "/dashboard", label: "Dashboard", hint: "Stats & commands" },
+  { href: "/battles", label: "Battles", hint: "Closing races" },
   { href: "/leaderboard", label: "Leaderboard", hint: "Top 50 MDM" },
   { href: "/login", label: "Sign In", hint: "Account access", guestOnly: true },
 ];
@@ -29,7 +30,7 @@ export function SideNav({
     <aside className="side-nav">
       <div className="brand-block">
         <p className="brand-mark">FYSC</p>
-        <p className="brand-sub">Find Your Sub Count</p>
+        <p className="brand-sub">Faking Your Subscriber Count</p>
       </div>
 
       <nav className="side-links">
